@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "GENESUS OS",
+    "slug": "genesus-os",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "genesus",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#14121F",
+    "primaryColor": "#7B68FF",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#14121F"
+    },
+    "android": {
+      "package": "com.genesustech.os",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#14121F"
+      },
+      "softwareKeyboardLayoutMode": "pan",
+      "permissions": [
+        "android.permission.INTERNET",
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.genesustech.os",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "GENESUS usa el microfono para dictado y modo conversacion."
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-secure-store"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "35e29234-3f82-4ac0-abd4-2317a5d26bc6"
+      }
+    },
+    "owner": "rodolfojcs"
+  }
+}

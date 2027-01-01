@@ -59,3 +59,10 @@ desktop.ini
 # Llave de acceso del servidor remoto. El repo es PUBLICO: esto nunca se sube.
 # La plantilla deploy/env.servidor.ejemplo SI se versiona, porque no lleva valores.
 deploy/.llave-servidor
+
+# App de Android (mobile/). El APK no se versiona: pesa decenas de MB y se
+# regenera con `eas build`. .expo/ es cache local de la CLI.
+mobile/.expo/
+mobile/android/
+mobile/ios/
+*.apk
