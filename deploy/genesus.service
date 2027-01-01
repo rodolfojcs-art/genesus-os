@@ -1,0 +1,61 @@
+# ===================================================================
+#  GENESUS OS — servidor remoto (respaldo siempre encendido)
+#
+#  Este equipo NO es el cerebro principal: la PC de Rodolfo lo es.
+#  Aqui solo viven los cerebros de nube (Anthropic, OpenAI, Grok,
+#  Gemini, Groq), Supabase y la PWA, para que la app responda con la
+#  PC apagada. Control de PC y Ollama NO corren aqui: pcControl.ts
+#  exige process.platform === 'win32' y se autodesactiva solo.
+#
+#  CONVIVE CON LA NOMINA EN PRODUCCION. Todo lo de abajo existe para
+#  que, si algo se desboca, el kernel mate a GENESUS y nunca a la
+#  nomina: tope duro de memoria, prioridad baja y OOMScoreAdjust alto.
+#  Medido en la PC con la red completa hidratada (10 divisiones, 1.000
+#  agentes, 10.000 subagentes): 116 MB RSS. 384M deja margen de sobra.
+#
+#  Instalar en: /etc/systemd/system/genesus.service
+#    systemctl daemon-reload && systemctl enable --now genesus
+# ===================================================================
+[Unit]
+Description=GENESUS OS - servidor remoto
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=genesus
+Group=genesus
+
+# OJO: static.ts hace resolve(process.cwd(), '..', 'web', 'dist').
+# El cwd TIENE que ser .../server con .../web/dist al lado, o el
+# servidor sube pero no sirve la interfaz.
+WorkingDirectory=/opt/genesus/server
+ExecStart=/opt/node/bin/node /opt/genesus/server/server.cjs
+EnvironmentFile=/opt/genesus/server/.env
+
+Restart=always
+RestartSec=5
+
+# --- Que la nomina siempre gane ---
+MemoryHigh=256M
+MemoryMax=384M
+OOMScoreAdjust=500
+Nice=10
+CPUWeight=50
+
+# --- Endurecimiento basico ---
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/genesus/data
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=genesus
+
+[Install]
+WantedBy=multi-user.target

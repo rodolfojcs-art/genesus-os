@@ -55,3 +55,7 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Llave de acceso del servidor remoto. El repo es PUBLICO: esto nunca se sube.
+# La plantilla deploy/env.servidor.ejemplo SI se versiona, porque no lleva valores.
+deploy/.llave-servidor

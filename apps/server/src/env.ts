@@ -39,26 +39,26 @@ const EnvSchema = z.object({
   AUTO_APPROVE_UNDER_USD: z.coerce.number().nonnegative().default(0),
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(60),
 
-  N8N_WEBHOOK_URL: z.string().url().optional().or(z.literal('').transform(() => undefined)),
+  N8N_WEBHOOK_URL: z.string().url().optional(),
   /** Protege POST /webhook/n8n (entrante): si se define, exige header x-webhook-secret igual a este valor. */
-  N8N_INBOUND_SECRET: z.string().optional().or(z.literal('').transform(() => undefined)),
+  N8N_INBOUND_SECRET: z.string().optional(),
   EVOLUTION_API_URL: z.string().optional(),
   EVOLUTION_API_KEY: z.string().optional(),
 
   /** Webhook saliente hacia Hermes Agent (notificaciones de vigías por Telegram). */
-  HERMES_WEBHOOK_URL: z.string().url().optional().or(z.literal('').transform(() => undefined)),
-  HERMES_WEBHOOK_SECRET: z.string().optional().or(z.literal('').transform(() => undefined)),
+  HERMES_WEBHOOK_URL: z.string().url().optional(),
+  HERMES_WEBHOOK_SECRET: z.string().optional(),
 
   /** Bóveda Obsidian: espejo legible de la memoria permanente (bidireccional). */
-  OBSIDIAN_VAULT_PATH: z.string().optional().or(z.literal('').transform(() => undefined)),
+  OBSIDIAN_VAULT_PATH: z.string().optional(),
   /** GBrain — cerebro independiente (RAG híbrido + grafo). Directorio del repo gbrain. */
-  GBRAIN_DIR: z.string().optional().or(z.literal('').transform(() => undefined)),
+  GBRAIN_DIR: z.string().optional(),
   /** Ruta al binario de Bun (runtime de gbrain). Si falta, se autodetecta. */
-  BUN_BIN: z.string().optional().or(z.literal('').transform(() => undefined)),
+  BUN_BIN: z.string().optional(),
   /** Embeddings semánticos (OpenAI text-embedding-3-small, 1536 dims). Opcional. */
-  OPENAI_EMBEDDINGS_KEY: z.string().optional().or(z.literal('').transform(() => undefined)),
+  OPENAI_EMBEDDINGS_KEY: z.string().optional(),
   /** Llave OpenAI para voz (TTS) y embeddings. Si falta, usa OPENAI_EMBEDDINGS_KEY. */
-  OPENAI_API_KEY: z.string().optional().or(z.literal('').transform(() => undefined)),
+  OPENAI_API_KEY: z.string().optional(),
 
   GENESUS_MODEL_OPUS: z.string().optional(),
   GENESUS_MODEL_SONNET: z.string().optional(),
@@ -78,20 +78,20 @@ const EnvSchema = z.object({
   /** Codex (OpenAI, orientado a código). Comparte OPENAI_API_KEY. */
   GENESUS_MODEL_CODEX: z.string().optional(),
   /** Grok (xAI) — API compatible-OpenAI en https://api.x.ai/v1. */
-  XAI_API_KEY: z.string().optional().or(z.literal('').transform(() => undefined)),
+  XAI_API_KEY: z.string().optional(),
   XAI_MODEL: z.string().optional(),
   /** Gemini (Google) — endpoint compatible-OpenAI. */
-  GEMINI_API_KEY: z.string().optional().or(z.literal('').transform(() => undefined)),
+  GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z.string().optional(),
   /** Meta Llama vía Groq (host gratis y veloz), compatible-OpenAI. */
-  GROQ_API_KEY: z.string().optional().or(z.literal('').transform(() => undefined)),
+  GROQ_API_KEY: z.string().optional(),
   GROQ_MODEL: z.string().optional(),
   /** Hermes (Nous Research) vía OpenRouter — compatible-OpenAI. Llave de openrouter.ai. */
-  HERMES_API_KEY: z.string().optional().or(z.literal('').transform(() => undefined)),
+  HERMES_API_KEY: z.string().optional(),
   HERMES_MODEL: z.string().optional(),
   /** OpenCLAW u otro runtime compatible-OpenAI (base URL /v1). */
-  OPENCLAW_URL: z.string().optional().or(z.literal('').transform(() => undefined)),
-  OPENCLAW_TOKEN: z.string().optional().or(z.literal('').transform(() => undefined)),
+  OPENCLAW_URL: z.string().optional(),
+  OPENCLAW_TOKEN: z.string().optional(),
   OPENCLAW_MODEL: z.string().optional(),
 
   // ── Control del PC (agente de escritorio) ───────────────────────────────
@@ -105,7 +105,7 @@ const EnvSchema = z.object({
    * servidor es abierto: authenticate() sin token no rechaza, devuelve el
    * usuario local fijo y deja pasar. Imprescindible antes de exponerlo.
    */
-  GENESUS_ACCESS_TOKEN: z.string().optional().or(z.literal('').transform(() => undefined)),
+  GENESUS_ACCESS_TOKEN: z.string().optional(),
   /**
    * Permite controlar el PC desde fuera de esta maquina. APAGADO por defecto:
    * /api/pc/run ejecuta PowerShell, y con la app publicada en internet eso
@@ -113,10 +113,37 @@ const EnvSchema = z.object({
    */
   PC_CONTROL_REMOTE: boolFlag(false),
   /** Origenes permitidos por CORS, separados por coma. Vacio = mismo origen. */
-  GENESUS_ALLOWED_ORIGINS: z.string().optional().or(z.literal('').transform(() => undefined)),
+  GENESUS_ALLOWED_ORIGINS: z.string().optional(),
 });
 
-export const env = EnvSchema.parse(process.env);
+/**
+ * En un archivo .env, `CLAVE=` significa "no la tengo configurada", no "su
+ * valor es la cadena vacia". Zod no lo sabe, y eso mordia de tres formas:
+ *
+ *   - `z.string().optional()` ACEPTA '' como string valido, asi que el patron
+ *     `.or(z.literal('').transform(() => undefined))` que habia aqui nunca se
+ *     ejecutaba: la union resolvia siempre en la primera rama. Era codigo
+ *     muerto, y por eso OBSIDIAN_VAULT_PATH= dejaba '' en vez de undefined.
+ *     Consecuencia real: vault.ts hace `env.OBSIDIAN_VAULT_PATH ?? join(...)`,
+ *     y `??` no cae con '', asi que salia la ruta RELATIVA 'GENESUS/Memoria' y
+ *     el servidor moria en bucle con ENOENT al intentar crearla.
+ *   - `.default(...)` tampoco entra con '': HOST= habria dejado el host vacio.
+ *   - `z.coerce.number()` convierte '' en 0, asi que PORT= habria hecho escuchar
+ *     en un puerto aleatorio, y BUDGET_DAILY_USD= habria dejado el limite en 0.
+ *
+ * Se arregla en un solo sitio: lo vacio se trata como ausente, y entonces
+ * optional(), default() y coerce se comportan como uno espera.
+ */
+function sinVacios(fuente: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const limpio: NodeJS.ProcessEnv = {};
+  for (const [clave, valor] of Object.entries(fuente)) {
+    if (typeof valor === 'string' && valor.trim() === '') continue;
+    limpio[clave] = valor;
+  }
+  return limpio;
+}
+
+export const env = EnvSchema.parse(sinVacios(process.env));
 
 export const modelOverrides: ModelOverrides = {
   ...(env.GENESUS_MODEL_OPUS ? { opus: env.GENESUS_MODEL_OPUS } : {}),

@@ -1,0 +1,47 @@
+# ===================================================================
+#  Bloque de Caddy para GENESUS OS en el servidor remoto.
+#
+#  Caddy YA esta corriendo en este droplet (puertos 80 y 443) sirviendo
+#  la nomina, asi que NO se reinstala ni se reemplaza su Caddyfile:
+#  esto se anade como un sitio mas. Caddy saca el certificado solo, y
+#  con HTTPS real la PWA por fin se instala con icono en el telefono.
+#
+#  El nombre usa sslip.io, que resuelve cualquier prefijo a la IP que lleva
+#  dentro: genesus.162-243-101-192.sslip.io -> 162.243.101.192. Por eso NO
+#  hay que comprar dominio ni crear registros DNS, y Let's Encrypt igual
+#  valida y emite certificado. El Caddy de la nomina ya usa el mismo truco.
+#
+#  Instalar:
+#    incluir este archivo desde el Caddyfile principal, o pegar el
+#    bloque dentro de el, y luego:  caddy reload --config /etc/caddy/Caddyfile
+# ===================================================================
+
+genesus.162-243-101-192.sslip.io {
+	encode gzip
+
+	# El servidor de GENESUS escucha solo en loopback; Caddy es la unica
+	# puerta publica. Asi el 8787 no queda expuesto al internet.
+	reverse_proxy 127.0.0.1:8787 {
+		# El servidor decide por estas cabeceras si una peticion es remota.
+		# routes.ts bloquea /api/pc/ y /api/docs/ cuando ve x-forwarded-for,
+		# asi que NO hay que quitarlas: son parte de la defensa.
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Real-IP {remote_host}
+
+		# El chat va por SSE: sin esto las respuestas llegan de golpe al
+		# final en vez de ir apareciendo.
+		flush_interval -1
+	}
+
+	# Las conversaciones y la memoria no deben quedar en caches ajenos.
+	header /api/* {
+		Cache-Control "no-store"
+	}
+
+	log {
+		output file /var/log/caddy/genesus.log {
+			roll_size 10mb
+			roll_keep 5
+		}
+	}
+}
