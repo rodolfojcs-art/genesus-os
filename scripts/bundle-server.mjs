@@ -18,7 +18,10 @@ await build({
   outfile: resolve(root, 'apps/server/dist-bundle/server.cjs'),
   // pg-boss opcional (solo con DATABASE_URL). bufferutil/utf-8-validate son
   // aceleradores nativos opcionales de ws (con fallback JS si faltan).
-  external: ['pg-boss', 'bufferutil', 'utf-8-validate'],
+  // @aws-sdk/client-s3: unzipper 0.12 lo requiere DENTRO de Open.s3_v3(), y ni
+  // siquiera lo declara como dependencia. exceljs solo abre buffers y archivos,
+  // asi que ese require nunca se ejecuta; externo para que esbuild no lo busque.
+  external: ['pg-boss', 'bufferutil', 'utf-8-validate', '@aws-sdk/client-s3'],
   logLevel: 'info',
   banner: { js: '/* GENESUS OS — server bundle */' },
 });

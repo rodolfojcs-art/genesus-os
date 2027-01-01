@@ -17,7 +17,7 @@
     "desktop:dist": "pnpm desktop:bundle && pnpm --filter @genesus/desktop build:win"
   },
   "devDependencies": {
-    "esbuild": "^0.24.2",
+    "esbuild": "^0.25.12",
     "turbo": "^2.11.10",
     "typescript": "^5.9.3"
   }

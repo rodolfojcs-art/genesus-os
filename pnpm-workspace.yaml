@@ -1,14 +1,44 @@
 packages:
   - apps/*
   - packages/*
+# Scripts de instalacion permitidos. Cada "true" ejecuta codigo del paquete
+# en esta maquina al instalar, asi que se conceden uno por uno.
+#   electron   descarga el binario del navegador; sin esto no hay app.
+#   esbuild    descarga su binario nativo; sin esto no hay bundle.
+#   electron-winstaller  NO: solo sirve para instaladores Squirrel y el
+#              objetivo de Windows es "dir" (ver apps/desktop/package.json).
+#              Llego con electron-builder 26 y pnpm pedia decidirlo.
 allowBuilds:
   electron: true
   esbuild: true
+  electron-winstaller: false
+
 
 # Overrides de seguridad. En pnpm 11 el campo "pnpm" de package.json ya NO se
 # lee (lo avisa el propio install); los overrides viven aqui.
 #   uuid       exceljs arrastra 8.3.2; el fallo esta en v3/v5/v6 con `buf`.
 #   image-size pptxgenjs arrastra 1.2.1; DoS en parsers JXL/HEIF/ICNS.
+#   tar          solo lo usan electron-builder y node-gyp (compilacion).
+#                15 avisos, varios altos, todos cerrados a partir de 8.2.1.
+#                Fijada EXACTA a 8.2.3 (28-dic) a proposito: 8.2.4 salio el
+#                1-ene y pnpm la excluia por su guarda de antiguedad minima,
+#                que existe para atrapar compromisos de cadena de suministro.
+#   unzipper     exceljs 4.4.0 es la ultima y sigue pidiendo ^0.10.11, asi
+#                que no hay arreglo por el padre; 0.12.5 cierra el aviso alto.
+#   cross-spawn  @modelcontextprotocol/sdk arrastra 7.0.6; ReDoS critico.
+#                7.1.2 ya convive en el arbol, misma mayor, sin ruptura.
+#   hono         lo traen @hono/node-server y el SDK de MCP; solo un aviso
+#                bajo, arreglado dentro de la misma mayor.
 overrides:
   uuid: ^11.1.1
   image-size: ^2.0.3
+  cross-spawn: ^7.1.2
+  hono: ^4.13.26
+  tar: 8.2.3
+  unzipper: ^0.12.5
+  postcss-selector-parser: ^6.1.6
+  # Acotados por rango a proposito: conviven varias mayores en el arbol y
+  # solo algunas estan afectadas. Subir minimatch 3.x a 11 romperia a sus
+  # consumidores viejos, y las <7 no tienen el fallo.
+  'minimatch@>=7': ^11.0.8
+  'semver@>=7.0.0 <7.8.6': ^7.8.6
